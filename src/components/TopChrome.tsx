@@ -27,6 +27,7 @@ import type {
 } from '../types/fs';
 import { buildBreadcrumbs } from '../utils/fsUtils';
 import { AppLogoIcon } from './Icons';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopChromeProps {
   tabs: TabState[];
@@ -220,6 +221,8 @@ export function TopChrome({
 
         {/* Right utility actions */}
         <div className="relative flex shrink-0 items-center gap-1" ref={menuRef}>
+          <PWAInstallButton />
+
           <button
             type="button"
             onClick={onOpenLocalFolder}

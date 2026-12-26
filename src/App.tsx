@@ -5,6 +5,7 @@ import { ComputerView } from './components/ComputerView';
 import { DirectoryView } from './components/DirectoryView';
 import { ThemeSettingsModal } from './components/ThemeSettingsModal';
 import { FilePreviewModal } from './components/FilePreviewModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import {
   pickLocalDirectory,
   readDirectoryFromFileList,
@@ -904,6 +905,8 @@ export default function App() {
         file={previewEntry && localIndex ? localIndex.fileMap.get(previewEntry.id) ?? null : null}
         onClose={() => setPreviewEntry(null)}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }
