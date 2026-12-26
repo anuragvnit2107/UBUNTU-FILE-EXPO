@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Computer — File Manager</title>
+<style>
+:root{
+  --bg:#222323;--panel:#292a2a;--panel2:#303131;--sidebar:#20211f;
+  --line:#393a39;--text:#e8e8e8;--muted:#a4a5a3;--pink:#c12d75;
+  --blue:#168df1;--green:#25d58a;--purple:#8d73f5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 Inter,"Segoe UI",Arial,sans-serif;overflow:hidden}
+button,input{font:inherit}
+button{color:inherit}
+.app{height:100vh;min-height:600px;display:grid;grid-template-columns:210px minmax(0,1fr);background:var(--bg)}
+.sidebar{background:linear-gradient(180deg,#24251f,#1d201e);border-right:1px solid #171817;padding:16px 12px 18px;display:flex;flex-direction:column;min-width:0}
+.brand-row{height:42px;display:flex;align-items:center;gap:20px;padding:0 4px 0 3px;margin-bottom:22px}
+.brand{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#8be5ec,#168ce8 55%,#455bd5);display:grid;place-items:center;box-shadow:0 3px 10px #0005}
+.brand svg{width:23px}
+.sidebar-toggle{border:0;background:transparent;color:#bfc1be;font-size:19px;cursor:pointer}
+.side-label{font-size:13px;color:#888b86;padding:0 14px;margin:0 0 9px}
+.nav-list{display:grid;gap:4px}
+.nav-item{height:41px;width:100%;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:#c7c8c5;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
+.nav-item:hover{background:#ffffff0b}
+.nav-item.active{background:linear-gradient(100deg,#c12d75,#a92368);color:white;box-shadow:0 4px 13px #a9236830}
+.nav-item svg{width:18px;height:18px;flex:none;stroke:currentColor}
+.side-section{margin-top:22px}
+.partition-list{display:grid;gap:3px}
+.partition-list .nav-item{height:40px}
+.side-spacer{flex:1}
+.network{margin-top:16px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:50px;border-bottom:1px solid #3b3c3b;display:flex;align-items:stretch;background:#242525}
+.tabs{display:flex;align-items:stretch;min-width:0;flex:1}
+.tab{height:50px;min-width:180px;max-width:280px;padding:0 25px;border:0;border-right:1px solid #3b3c3b;background:#292a2a;color:#c9cac8;display:flex;align-items:center;gap:9px;cursor:pointer}
+.tab.active{background:#242525}
+.tab-dot{width:7px;height:7px;background:var(--pink);display:inline-block}
+.tab-close{margin-left:auto;color:#777;opacity:0}
+.tab:hover .tab-close{opacity:1}
+.add-tab{width:48px;border:0;background:transparent;color:#aaa;font-size:26px;cursor:pointer}
+.window-actions{display:flex;align-items:center;gap:22px;padding:0 17px;color:#aaa}
+.window-actions button{background:transparent;border:0;color:inherit;cursor:pointer;font-size:17px}
+.toolbar{height:48px;display:flex;align-items:center;padding:0 9px 0 20px;gap:17px;border-bottom:1px solid #353636}
+.tool-icon{border:0;background:transparent;color:#8d908d;font-size:21px;cursor:pointer;padding:3px}
+.tool-icon:hover{color:white}
+.path-icon{margin-left:3px;color:#b8bcbd}
+.search-wrap{margin-left:auto;position:relative;width:min(232px,35vw)}
+.search-wrap svg{position:absolute;left:13px;top:10px;width:18px;color:#c4c4c4;pointer-events:none}
+.search{height:36px;width:100%;border:1px solid #414242;border-radius:10px;background:#414242;color:#fff;padding:0 12px 0 39px;outline:none}
+.search:focus{border-color:#777}
+.search::placeholder{color:#ddd}
+.content{padding:22px 25px 30px;overflow:auto;flex:1}
+h1{font-size:23px;font-weight:650;margin:0 0 22px;letter-spacing:-.3px}
+.folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,124px));gap:16px 23px;margin-bottom:34px}
+.folder-card{height:160px;border:1px solid transparent;border-radius:22px;background:#2b2c2c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;cursor:pointer;transition:.16s}
+.folder-card:hover{background:#343535;transform:translateY(-2px)}
+.folder-card.selected{border-color:#b73b7b;background:#3a2b34}
+.folder-icon{width:72px;height:64px;position:relative;filter:drop-shadow(0 5px 5px #0004);display:grid;place-items:center}
+.folder-icon svg{display:block;width:100%;height:100%;overflow:visible}
+.folder-icon .folder-back{fill:url(#folderBlue);stroke:#5bbcf5;stroke-width:1}
+.folder-icon .folder-face{fill:url(#folderFace);stroke:#a6dfff;stroke-width:1}
+.folder-icon .folder-shine{fill:none;stroke:#d7f3ff;stroke-width:2;stroke-linecap:round;opacity:.72}
+.folder-icon .folder-badge{fill:#dceeff;fill-opacity:.23;stroke:#eff8ff;stroke-opacity:.88;stroke-width:1.2}
+.folder-icon .folder-glyph{fill:none;stroke:#f7fbff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.folder-name{font-size:16px;font-weight:600;color:#dedfdd}
+.section-title{font-size:23px;font-weight:650;margin:0 0 23px}
+.disk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,328px));gap:23px}
+.disk-card{height:96px;border-radius:22px;background:#2d2e2e;display:flex;align-items:center;padding:13px 20px;gap:20px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.disk-card:hover{background:#363737}
+.disk-card.selected{border-color:#b73b7b;background:#392d35}
+.drive-icon{width:55px;height:61px;border-radius:12px;flex:none;background:linear-gradient(145deg,#61f1a4,#00b978 55%,#078c8e);box-shadow:inset 0 0 0 2px #ffffff24,0 4px 8px #0003;position:relative;display:grid;place-items:center}
+.drive-icon:after{content:"";position:absolute;bottom:7px;left:8px;right:8px;height:5px;border-radius:4px;background:#e8fff9a8}
+.drive-icon.usb{background:linear-gradient(145deg,#f5a2d5,#d54ba5 55%,#8c50d9)}
+.drive-icon.usb:after{background:#ffe4f7a8}
+.drive-info{min-width:0;flex:1}
+.drive-name{font-size:19px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.drive-space{font-size:14px;color:#c2c4c2;margin-bottom:7px}
+.progress{height:7px;border-radius:8px;background:#454646;overflow:hidden;max-width:210px}
+.progress span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#087df0,#13a7ed)}
+.empty-state{display:none;color:#aaa;padding:30px 4px}
+.statusbar{height:33px;border-top:1px solid #383939;display:flex;align-items:center;justify-content:center;color:#a7a8a6;font-size:13px}
+.context-menu{position:fixed;display:none;z-index:20;background:#343636;border:1px solid #515353;border-radius:9px;box-shadow:0 10px 30px #0008;padding:5px;min-width:165px}
+.context-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:6px;color:#eee;cursor:pointer}
+.context-menu button:hover{background:#ffffff18}
+.toast{position:fixed;bottom:48px;left:50%;transform:translateX(-50%) translateY(10px);background:#3c3e3e;border:1px solid #555;border-radius:9px;padding:9px 15px;color:#eee;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 5px 20px #0005}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:850px){.app{grid-template-columns:175px 1fr}.sidebar{padding-left:8px;padding-right:8px}.content{padding:20px}.folder-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}.folder-card{height:145px}.disk-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.disk-card{padding:12px;gap:13px}}
+@media(max-width:600px){body{overflow:auto}.app{height:auto;min-height:100vh;grid-template-columns:58px 1fr}.sidebar{padding:12px 6px}.brand-row{justify-content:center;padding:0;margin-bottom:18px}.sidebar-toggle,.side-label,.nav-item span{display:none}.nav-item{justify-content:center;padding:0}.nav-item svg{width:20px;height:20px}.side-section{margin-top:18px}.network .nav-item{display:none}.topbar,.toolbar{height:45px}.tab{min-width:130px;padding:0 12px}.window-actions{gap:9px;padding:0 8px}.window-actions button:first-child{display:none}.content{padding:18px 14px}.folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.folder-card{height:135px}.disk-grid{grid-template-columns:1fr}.disk-card{height:90px}.search-wrap{width:min(190px,52vw)}h1,.section-title{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand-row">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 8h10M7 11h10M7 14h6"/></svg></div>
+      <button class="sidebar-toggle" title="Toggle sidebar">◧</button>
+    </div>
+    <div class="side-label">Quick access</div>
+    <nav class="nav-list" id="quickNav">
+      <button class="nav-item" data-name="Recent"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Recent</span></button>
+      <button class="nav-item" data-name="Downloads"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v8m-3-3 3 3 3-3M8 17h8"/></svg><span>Downloads</span></button>
+      <button class="nav-item" data-name="Desktop"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></svg><span>Desktop</span></button>
+      <button class="nav-item" data-name="Trash"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg><span>Trash</span></button>
+    </nav>
+    <div class="side-section">
+      <div class="side-label">Partitions</div>
+      <nav class="partition-list" id="partitionNav">
+        <button class="nav-item active" data-name="Computer"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>Computer</span></button>
+        <button class="nav-item" data-name="77.3 GB Volume"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10v8H7z"/></svg><span>77.3 GB Volume</span></button>
+        <button class="nav-item" data-name="Collage HDD"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10v8H7z"/></svg><span>Collage HDD</span></button>
+        <button class="nav-item" data-name="Media HDD"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10v8H7z"/></svg><span>Media HDD</span></button>
+        <button class="nav-item" data-name="Software HDD"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10v8H7z"/></svg><span>Software HDD</span></button>
+        <button class="nav-item" data-name="Windows SSD"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10v8H7z"/></svg><span>Windows SSD</span></button>
+        <button class="nav-item" data-name="Ventoy"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 3v13m-4-4 4 4 4-4M6 17v3h12v-3"/></svg><span>Ventoy</span></button>
+      </nav>
+    </div>
+    <div class="side-spacer"></div>
+    <div class="network">
+      <div class="side-label">Network</div>
+      <button class="nav-item" data-name="Computers in Local Network"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Computers in Local Network</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="tabs" id="tabs"><button class="tab active"><span class="tab-dot"></span><span class="tab-title">Computer</span><span class="tab-close">×</span></button></div>
+      <button class="add-tab" id="addTab" title="New tab">+</button>
+      <div class="window-actions"><button title="Menu">☰</button><button title="Minimize">−</button><button title="Maximize">□</button><button title="Close">×</button></div>
+    </header>
+    <div class="toolbar">
+      <button class="tool-icon" id="back" title="Back">‹</button>
+      <button class="tool-icon" id="forward" title="Forward">›</button>
+      <span class="path-icon">▣</span>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5"/></svg>
+        <input class="search" id="search" placeholder="Search" autocomplete="off">
+      </div>
+    </div>
+    <section class="content">
+      <h1 id="pageTitle">My Directories</h1>
+      <div class="folder-grid" id="folderGrid">
+        <div class="folder-card" data-name="Desktop" data-kind="folder"><div class="folder-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 68" role="img">
+        <defs>
+          <linearGradient id="folderBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#55d1ff"/><stop offset="1" stop-color="#367de9"/>
+          </linearGradient>
+          <linearGradient id="folderFace" x1="0" y1="0" x2=".15" y2="1">
+            <stop offset="0" stop-color="#55c8f4"/><stop offset=".48" stop-color="#527ee9"/><stop offset="1" stop-color="#8965e8"/>
+          </linearGradient>
+        </defs>
+        <path class="folder-back" d="M7 17a7 7 0 0 1 7-7h17l7 8h27a8 8 0 0 1 8 8v29H7z"/>
+        <path class="folder-face" d="M5 23a7 7 0 0 1 7-7h56a7 7 0 0 1 7 7v31a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z"/>
+        <path class="folder-shine" d="M10 23h58"/>
+        <rect class="folder-badge" x="26" y="32" width="28" height="22" rx="4"/>
+        <g class="folder-glyph"><path d="M31 37h18v12H31z"/><path d="M34 41h12M34 45h8"/></g>
+      </svg>
+    </div><div class="folder-name">Desktop</div></div>
+        <div class="folder-card" data-name="Videos" data-kind="folder"><div class="folder-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 68" role="img">
+        <defs>
+          <linearGradient id="folderBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#55d1ff"/><stop offset="1" stop-color="#367de9"/>
+          </linearGradient>
+          <linearGradient id="folderFace" x1="0" y1="0" x2=".15" y2="1">
+            <stop offset="0" stop-color="#55c8f4"/><stop offset=".48" stop-color="#527ee9"/><stop offset="1" stop-color="#8965e8"/>
+          </linearGradient>
+        </defs>
+        <path class="folder-back" d="M7 17a7 7 0 0 1 7-7h17l7 8h27a8 8 0 0 1 8 8v29H7z"/>
+        <path class="folder-face" d="M5 23a7 7 0 0 1 7-7h56a7 7 0 0 1 7 7v31a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z"/>
+        <path class="folder-shine" d="M10 23h58"/>
+        <rect class="folder-badge" x="26" y="32" width="28" height="22" rx="4"/>
+        <g class="folder-glyph"><rect x="31" y="36" width="18" height="14" rx="2"/><path d="M36 36v14m8-14v14m-4-14v14"/></g>
+      </svg>
+    </div><div class="folder-name">Videos</div></div>
+        <div class="folder-card" data-name="Music" data-kind="folder"><div class="folder-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 68" role="img">
+        <defs>
+          <linearGradient id="folderBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#55d1ff"/><stop offset="1" stop-color="#367de9"/>
+          </linearGradient>
+          <linearGradient id="folderFace" x1="0" y1="0" x2=".15" y2="1">
+            <stop offset="0" stop-color="#55c8f4"/><stop offset=".48" stop-color="#527ee9"/><stop offset="1" stop-color="#8965e8"/>
+          </linearGradient>
+        </defs>
+        <path class="folder-back" d="M7 17a7 7 0 0 1 7-7h17l7 8h27a8 8 0 0 1 8 8v29H7z"/>
+        <path class="folder-face" d="M5 23a7 7 0 0 1 7-7h56a7 7 0 0 1 7 7v31a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z"/>
+        <path class="folder-shine" d="M10 23h58"/>
+        <rect class="folder-badge" x="26" y="32" width="28" height="22" rx="4"/>
+        <g class="folder-glyph"><path d="M39 47V36l9-2v10"/><circle cx="35" cy="48" r="3"/><circle cx="45" cy="45" r="3"/></g>
+      </svg>
+    </div><div class="folder-name">Music</div></div>
+        <div class="folder-card" data-name="Pictures" data-kind="folder"><div class="folder-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 68" role="img">
+        <defs>
+          <linearGradient id="folderBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#55d1ff"/><stop offset="1" stop-color="#367de9"/>
+          </linearGradient>
+          <linearGradient id="folderFace" x1="0" y1="0" x2=".15" y2="1">
+            <stop offset="0" stop-color="#55c8f4"/><stop offset=".48" stop-color="#527ee9"/><stop offset="1" stop-color="#8965e8"/>
+          </linearGradient>
+        </defs>
+        <path class="folder-back" d="M7 17a7 7 0 0 1 7-7h17l7 8h27a8 8 0 0 1 8 8v29H7z"/>
+        <path class="folder-face" d="M5 23a7 7 0 0 1 7-7h56a7 7 0 0 1 7 7v31a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z"/>
+        <path class="folder-shine" d="M10 23h58"/>
+        <rect class="folder-badge" x="26" y="32" width="28" height="22" rx="4"/>
+        <g class="folder-glyph"><rect x="31" y="36" width="18" height="14" rx="2"/><circle cx="36" cy="40" r="1.5"/><path d="m32 48 5-5 3 3 3-3 5 5"/></g>
+      </svg>
+    </div><div class="folder-name">Pictures</div></div>
+        <div class="folder-card" data-name="Documents" data-kind="folder"><div class="folder-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 68" role="img">
+        <defs>
+          <linearGradient id="folderBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#55d1ff"/><stop offset="1" stop-color="#367de9"/>
+          </linearGradient>
+          <linearGradient id="folderFace" x1="0" y1="0" x2=".15" y2="1">
+            <stop offset="0" stop-color="#55c8f4"/><stop offset=".48" stop-color="#527ee9"/><stop offset="1" stop-color="#8965e8"/>
+          </linearGradient>
+        </defs>
+        <path class="folder-back" d="M7 17a7 7 0 0 1 7-7h17l7 8h27a8 8 0 0 1 8 8v29H7z"/>
+        <path class="folder-face" d="M5 23a7 7 0 0 1 7-7h56a7 7 0 0 1 7 7v31a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z"/>
+        <path class="folder-shine" d="M10 23h58"/>
+        <rect class="folder-badge" x="26" y="32" width="28" height="22" rx="4"/>
+        <g class="folder-glyph"><rect x="33" y="35" width="14" height="16" rx="1.5"/><path d="M36 40h8m-8 4h8m-8 4h6"/></g>
+      </svg>
+    </div><div class="folder-name">Documents</div></div>
+        <div class="folder-card" data-name="Downloads" data-kind="folder"><div class="folder-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 68" role="img">
+        <defs>
+          <linearGradient id="folderBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#55d1ff"/><stop offset="1" stop-color="#367de9"/>
+          </linearGradient>
+          <linearGradient id="folderFace" x1="0" y1="0" x2=".15" y2="1">
+            <stop offset="0" stop-color="#55c8f4"/><stop offset=".48" stop-color="#527ee9"/><stop offset="1" stop-color="#8965e8"/>
+          </linearGradient>
+        </defs>
+        <path class="folder-back" d="M7 17a7 7 0 0 1 7-7h17l7 8h27a8 8 0 0 1 8 8v29H7z"/>
+        <path class="folder-face" d="M5 23a7 7 0 0 1 7-7h56a7 7 0 0 1 7 7v31a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z"/>
+        <path class="folder-shine" d="M10 23h58"/>
+        <rect class="folder-badge" x="26" y="32" width="28" height="22" rx="4"/>
+        <g class="folder-glyph"><circle cx="40" cy="43" r="8"/><path d="M40 37v9m-3-3 3 3 3-3M36 49h8"/></g>
+      </svg>
+    </div><div class="folder-name">Downloads</div></div>
+      </div>
+      <h2 class="section-title" id="diskHeading">Disks</h2>
+      <div class="disk-grid" id="diskGrid">
+        <div class="disk-card" data-name="77.3 GB Volume" data-kind="disk" data-used="18.5" data-total="77.3"><div class="drive-icon"></div><div class="drive-info"><div class="drive-name">77.3 GB Volume</div><div class="drive-space">18.5 GB/77.3 GB</div><div class="progress"><span style="width:24%"></span></div></div></div>
+        <div class="disk-card" data-name="Collage HDD" data-kind="disk" data-used="168.8" data-total="300"><div class="drive-icon"></div><div class="drive-info"><div class="drive-name">Collage HDD</div><div class="drive-space">168.8 GB/300 GB</div><div class="progress"><span style="width:56%"></span></div></div></div>
+        <div class="disk-card" data-name="Media HDD" data-kind="disk" data-used="234.6" data-total="400"><div class="drive-icon"></div><div class="drive-info"><div class="drive-name">Media HDD</div><div class="drive-space">234.6 GB/400 GB</div><div class="progress"><span style="width:59%"></span></div></div></div>
+        <div class="disk-card" data-name="Software HDD" data-kind="disk" data-used="40.2" data-total="150"><div class="drive-icon"></div><div class="drive-info"><div class="drive-name">Software HDD</div><div class="drive-space">40.2 GB/150 GB</div><div class="progress"><span style="width:27%"></span></div></div></div>
+        <div class="disk-card" data-name="Windows SSD" data-kind="disk" data-used="81.4" data-total="237.4"><div class="drive-icon"></div><div class="drive-info"><div class="drive-name">Windows SSD</div><div class="drive-space">81.4 GB/237.4 GB</div><div class="progress"><span style="width:34%"></span></div></div></div>
+        <div class="disk-card" data-name="Ventoy" data-kind="usb"><div class="drive-icon usb"></div><div class="drive-info"><div class="drive-name">Ventoy</div><div class="drive-space">&nbsp;</div></div></div>
+      </div>
+      <div class="empty-state" id="emptyState">No matching items found.</div>
+    </section>
+    <footer class="statusbar" id="status">12 items</footer>
+  </main>
+</div>
+<div class="context-menu" id="contextMenu"><button data-action="open">Open</button><button data-action="rename">Rename</button><button data-action="properties">Properties</button></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s, root=document) => root.querySelector(s);
+const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+const toast = (message) => {
+  const el=$('#toast'); el.textContent=message; el.classList.add('show');
+  clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>el.classList.remove('show'),1900);
+};
+let current='Computer', history=['Computer'], historyIndex=0, selected=null;
+function setActiveNav(name){
+  $$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.name===name));
+}
+function navigate(name){
+  current=name; history=history.slice(0,historyIndex+1); history.push(name); historyIndex++;
+  setActiveNav(name); $('#pageTitle').textContent=name==='Computer'?'My Directories':name;
+  $('#diskHeading').style.display=name==='Computer'?'block':'none';
+  $('#folderGrid').style.display=name==='Computer'?'grid':'none';
+  $('#diskGrid').style.display=name==='Computer'?'grid':'none';
+  if(name!=='Computer'){
+    $('#folderGrid').innerHTML=`<div class="folder-card" data-name="${name} contents" data-kind="folder"><div class="folder-icon"><div class="folder-front">📁</div></div><div class="folder-name">${name} contents</div></div>`;
+    $('#folderGrid').style.display='grid';
+  } else {
+    // Restore the six home folders if navigating back to Computer.
+    if(!$('#folderGrid .folder-card[data-name="Videos"]')) location.reload();
+  }
+  updateTabs(name); updateStatus(); $('#search').value='';
+}
+function updateTabs(name){
+  const tab=$('#tabs .tab'); tab.querySelector('.tab-title').textContent=name;
+}
+function updateStatus(){
+  const visible=$$('.folder-card:visible').length + $$('.disk-card:visible').length;
+  $('#status').textContent=(current==='Computer'?'12':visible)+' items';
+}
+function filterItems(){
+  const q=$('#search').value.trim().toLowerCase(); let count=0;
+  $$('.folder-card,.disk-card').forEach(item=>{
+    const show=item.dataset.name.toLowerCase().includes(q);
+    item.style.display=show?'':'none'; if(show) count++;
+  });
+  $('#emptyState').style.display=count?'none':'block';
+  $('#status').textContent=count+' items';
+}
+$$('.nav-item').forEach(btn=>btn.addEventListener('click',()=>navigate(btn.dataset.name)));
+$('#search').addEventListener('input',filterItems);
+$('#back').addEventListener('click',()=>{
+  if(historyIndex>0){historyIndex--; const name=history[historyIndex]; current=name; setActiveNav(name); toast('Back to '+name); if(name==='Computer') location.reload(); else navigateViewOnly(name);}
+});
+function navigateViewOnly(name){
+  $('#pageTitle').textContent=name; $('#diskHeading').style.display='none'; $('#diskGrid').style.display='none';
+  $('#folderGrid').style.display='grid'; $('#folderGrid').innerHTML=`<div class="folder-card"><div class="folder-icon"><div class="folder-front">📁</div></div><div class="folder-name">${name} contents</div></div>`;
+  updateTabs(name);
+}
+$('#forward').addEventListener('click',()=>toast('No forward location'));
+$('#addTab').addEventListener('click',()=>{
+  const tab=document.createElement('button'); tab.className='tab active';
+  tab.innerHTML='<span class="tab-dot"></span><span class="tab-title">Computer</span><span class="tab-close">×</span>';
+  $$('#tabs .tab').forEach(t=>t.classList.remove('active')); $('#tabs').append(tab);
+  tab.addEventListener('click',()=>{$$('#tabs .tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active')});
+  tab.querySelector('.tab-close').addEventListener('click',e=>{e.stopPropagation();tab.remove()});
+});
+function selectCard(card){
+  $$('.folder-card,.disk-card').forEach(c=>c.classList.remove('selected'));
+  card.classList.add('selected'); selected=card; toast(card.dataset.name+' selected');
+}
+$$('.folder-card,.disk-card').forEach(card=>{
+  card.addEventListener('click',()=>selectCard(card));
+  card.addEventListener('dblclick',()=>{selectCard(card);navigate(card.dataset.name)});
+  card.addEventListener('contextmenu',e=>{
+    e.preventDefault(); selectCard(card);
+    const menu=$('#contextMenu'); menu.style.display='block'; menu.style.left=e.clientX+'px'; menu.style.top=e.clientY+'px';
+  });
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu'))$('#contextMenu').style.display='none'});
+$('#contextMenu').addEventListener('click',e=>{
+  const action=e.target.dataset.action;if(!action||!selected)return;
+  if(action==='open')navigate(selected.dataset.name);
+  if(action==='rename'){const old=selected.dataset.name;const value=prompt('Enter a new name:',old);if(value){selected.dataset.name=value;const label=selected.querySelector('.folder-name,.drive-name');if(label)label.textContent=value;toast('Renamed to '+value)}}
+  if(action==='properties')toast('Properties: '+selected.dataset.name);
+  $('#contextMenu').style.display='none';
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('#search').value='';filterItems();$('#contextMenu').style.display='none'}
+  if(e.key==='Enter'&&selected)navigate(selected.dataset.name);
+});
+$('.sidebar-toggle').addEventListener('click',()=>{$('.app').classList.toggle('compact')});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "DeepDesk Files",
+  "description": "A clean dark desktop-style file manager UI with a modular mock-data layer ready for local filesystem, Tauri, or Electron integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
